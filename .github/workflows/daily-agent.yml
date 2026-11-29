@@ -1,0 +1,44 @@
+name: Daily contribution agent
+
+on:
+  schedule:
+    # 08:15 Asia/Kolkata ~= 02:45 UTC (schedule uses UTC).
+    - cron: "45 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-contribution-agent
+  cancel-in-progress: false
+
+jobs:
+  contribute:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out agent
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run agent
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_OWNER: ${{ vars.GITHUB_OWNER }}
+          ALLOW_PRIVATE_REPOS: ${{ vars.ALLOW_PRIVATE_REPOS }}
+          MAX_REPOS_PER_RUN: ${{ vars.MAX_REPOS_PER_RUN }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          MAX_SOURCE_FILES: ${{ vars.MAX_SOURCE_FILES }}
+          MAX_FILE_BYTES: ${{ vars.MAX_FILE_BYTES }}
+          AGENT_TIMEZONE: ${{ vars.AGENT_TIMEZONE }}
+        run: python -m agent.main
